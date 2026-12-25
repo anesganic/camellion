@@ -21,6 +21,7 @@
       paintTop();
     };
     addEventListener('scroll', place, { passive: true });
+    addEventListener('scroll', () => { if (scrollY > 8) $('.hint', hero)?.classList.add('is-done'); }, { passive: true });
     addEventListener('resize', place);
     place();
   }
@@ -66,6 +67,36 @@
   if (fold) fold.addEventListener('click', () => {
     const folded = fold.closest('.side').classList.toggle('side--folded');
     fold.setAttribute('aria-expanded', String(!folded));
+  });
+
+  /* Photos on the cards */
+  const slide = (box) => Math.round(box.scrollLeft / box.clientWidth);
+  document.addEventListener('scroll', (e) => {
+    const box = e.target;
+    if (!box.matches?.('[data-photos]')) return;
+    const nav = $('.card__nav', box.closest('.card'));
+    if (!nav) return;
+    nav.style.setProperty('--at', box.scrollLeft / box.scrollWidth);
+    const [back, next] = $$('[data-step]', nav), i = slide(box);
+    back.disabled = i === 0;
+    next.disabled = i === box.children.length - 1;
+  }, { capture: true, passive: true });
+  // The other photos load once someone reaches for a card
+  ['pointerover', 'touchstart'].forEach((n) => document.addEventListener(n, (e) => {
+    const card = e.target.closest?.('.card:not([data-ready])');
+    if (!card) return;
+    card.dataset.ready = '';
+    $$('[data-photos] img', card).forEach((img) => { img.loading = 'eager'; });
+  }, { passive: true }));
+  document.addEventListener('click', (e) => {
+    const arrow = e.target.closest('[data-step]');
+    if (!arrow) return;
+    const box = $('[data-photos]', arrow.closest('.card'));
+    const to = Math.min(Math.max((box.goal ?? slide(box)) + Number(arrow.dataset.step), 0), box.children.length - 1);
+    box.goal = to; // quick clicks count from where the last one was heading
+    clearTimeout(box.timer);
+    box.timer = setTimeout(() => { delete box.goal; }, 700);
+    box.scrollTo({ left: box.children[to].offsetLeft, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   });
 
   /* Lights: swaps black and white, remembered in this browser */
