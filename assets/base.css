@@ -285,6 +285,8 @@ html:has(dialog[open]) { overflow: hidden; }
 .drawer { position: fixed; inset: 0 0 0 auto; margin: 0; width: min(460px, 100vw); max-width: none; height: 100dvh; max-height: none; overflow: auto; }
 .drawer--menu { width: 100vw; background: var(--black); color: var(--white); padding: 0 16px 24px; }
 .drawer--menu .drawer__head { padding-inline: 0; margin-bottom: 20px; }
+/* Same size and place as the name in the bar, so it stays put when the menu opens */
+.drawer--menu .drawer__head span { font-size: 21px; letter-spacing: -.02em; line-height: 1; }
 .drawer__head { display: flex; justify-content: space-between; align-items: center; min-height: var(--bar); padding-inline: 16px; font-weight: 600; }
 .drawer__head button { min-height: 44px; font-weight: 400; }
 /* The bag slides in and out */

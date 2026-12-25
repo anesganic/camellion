@@ -36,6 +36,33 @@
 
   /* Big name: blue fills a letter from the point of entry and drains towards the point of exit.
      Every letter keeps its own timers, so letting go of one never touches the next. */
+  /* Only the drawn shape of a letter reacts, not the empty box around it. The shape is read once from a hidden drawing.
+     Openings count as part of the letter: a point is on it when ink lies on both sides of it, across or up and down. */
+  const shapes = {}, EM = 200, PAD = 40;
+  const shapeOf = (char, font) => shapes[char] ??= (() => {
+    const c = document.createElement('canvas'), size = EM * 1.4 + PAD * 2;
+    c.width = c.height = size;
+    const g = c.getContext('2d', { willReadFrequently: true });
+    g.font = `${font.fontWeight} ${EM}px ${font.fontFamily}`;
+    g.fillText(char, PAD, PAD + EM);
+    const m = g.measureText(char), px = g.getImageData(0, 0, size, size).data, rows = [], cols = [];
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+      if (px[(y * size + x) * 4 + 3] < 100) continue;
+      (rows[y] ??= [x, x])[1] = x;
+      (cols[x] ??= [y, y])[1] = y;
+    }
+    const between = (r, v) => !!r && v >= r[0] && v <= r[1];
+    return { up: m.fontBoundingBoxAscent, down: m.fontBoundingBoxDescent, has: (x, y) => between(rows[Math.round(y)], x) || between(cols[Math.round(x)], y) };
+  })();
+  const onLetter = (el, e, reach) => {
+    const font = getComputedStyle(el), b = el.getBoundingClientRect(), k = EM / parseFloat(font.fontSize), shape = shapeOf(el.dataset.l, font);
+    const down = font.writingMode !== 'horizontal-tb'; // phones: the name is turned a quarter to the right
+    const base = ((down ? b.width : b.height) * k - shape.up - shape.down) / 2 + shape.up; // from the top of the line to the baseline
+    const x = (down ? e.clientY - b.top : e.clientX - b.left) * k + PAD;
+    const y = (down ? b.right - e.clientX : e.clientY - b.top) * k - base + PAD + EM;
+    const r = reach * k, d = r * .7;
+    return shape.has(x, y) || (r > 0 && [[r, 0], [-r, 0], [0, r], [0, -r], [d, d], [d, -d], [-d, d], [-d, -d]].some(([i, j]) => shape.has(x + i, y + j)));
+  };
   const FILL = 800; // a little longer than the fill in base.css
   $$('.wordmark').forEach((word) => {
     let now = null;
@@ -75,11 +102,11 @@
       now = next;
       if (now) fill(now, e);
     };
+    const letters = $$('.wordmark__l', word);
     const move = (e) => {
-      const hit = document.elementFromPoint(e.clientX, e.clientY);
-      if (!hit || !word.contains(hit)) { go(null, e); return; }
-      const letter = hit.closest('.wordmark__l');
-      if (letter) go(letter, e); // in the gap between two letters the last one stays
+      const near = e.pointerType === 'mouse' ? 0 : 4; // a finger is less exact than a mouse, and must not lose its letter by trembling
+      if (now && onLetter(now, e, near * 3 + 2) && !letters.some((l) => l !== now && onLetter(l, e, 0))) return;
+      go(letters.find((l) => onLetter(l, e, 0)) || letters.find((l) => near && onLetter(l, e, near)) || null, e);
     };
     word.addEventListener('pointerdown', move);
     word.addEventListener('pointermove', move);
