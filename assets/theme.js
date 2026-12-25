@@ -26,7 +26,9 @@
     place();
   }
 
-  /* Big name: blue fills a letter from the point of entry and drains towards the point of exit */
+  /* Big name: blue fills a letter from the point of entry and drains towards the point of exit.
+     Every letter keeps its own timers, so letting go of one never touches the next. */
+  const FILL = 800; // a little longer than the fill in base.css
   $$('.wordmark').forEach((word) => {
     let now = null;
     const at = (el, e) => {
@@ -34,32 +36,53 @@
       el.style.setProperty('--x', `${Math.min(Math.max(e.clientX - b.left, 0), b.width)}px`);
       el.style.setProperty('--y', `${Math.min(Math.max(e.clientY - b.top, 0), b.height)}px`);
     };
-    const leave = (e) => {
-      if (!now) return;
-      at(now, e);
-      now.classList.remove('is-blue');
-      now = null;
+    const fill = (el, e) => {
+      clearTimeout(el.drain);
+      if (el.classList.contains('is-blue')) return;
+      const shape = getComputedStyle(el, '::after');
+      if (shape.clipPath.startsWith('circle(0')) {
+        el.classList.add('is-set');
+        at(el, e);
+        void shape.clipPath; // place the empty circle before it grows
+        el.classList.remove('is-set');
+      }
+      el.classList.add('is-blue');
+      el.since = performance.now();
+      el.full = setTimeout(() => el.classList.add('is-full'), FILL);
+    };
+    const drain = (el, e) => {
+      clearTimeout(el.full);
+      if (el.classList.contains('is-full')) { // only a full letter may drain elsewhere; a half-filled circle would jump
+        el.classList.add('is-set');
+        at(el, e);
+        el.classList.remove('is-full');
+        void getComputedStyle(el, '::after').clipPath;
+        el.classList.remove('is-set');
+      }
+      el.classList.remove('is-blue');
+    };
+    const go = (next, e) => {
+      if (next === now) return;
+      if (now) drain(now, e);
+      now = next;
+      if (now) fill(now, e);
     };
     const move = (e) => {
       const hit = document.elementFromPoint(e.clientX, e.clientY);
-      const next = hit && word.contains(hit) ? hit.closest('.wordmark__l') : null;
-      if (next === now) return;
-      leave(e);
-      now = next;
-      if (!now) return;
-      const shape = getComputedStyle(now, '::after');
-      if (shape.clipPath.startsWith('circle(0')) {
-        now.classList.add('is-set');
-        at(now, e);
-        void shape.clipPath; // place the empty circle before it grows
-        now.classList.remove('is-set');
-      }
-      now.classList.add('is-blue');
+      if (!hit || !word.contains(hit)) { go(null, e); return; }
+      const letter = hit.closest('.wordmark__l');
+      if (letter) go(letter, e); // in the gap between two letters the last one stays
     };
     word.addEventListener('pointerdown', move);
     word.addEventListener('pointermove', move);
-    ['pointerleave', 'pointercancel'].forEach((n) => word.addEventListener(n, leave));
-    word.addEventListener('pointerup', (e) => { if (e.pointerType !== 'mouse') setTimeout(() => leave(e), 450); });
+    ['pointerleave', 'pointercancel'].forEach((n) => word.addEventListener(n, (e) => go(null, e)));
+    // A finger lets go: the letter still fills up, then drains
+    word.addEventListener('pointerup', (e) => {
+      if (e.pointerType === 'mouse' || !now) return;
+      const el = now;
+      now = null;
+      el.drain = setTimeout(() => drain(el, e), Math.max(FILL + 100 - (performance.now() - el.since), 250));
+    });
   });
 
   /* The logo folds the sidebar menu away */

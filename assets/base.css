@@ -112,8 +112,9 @@ main { padding-top: var(--bar); padding-bottom: 110px; min-height: 70vh; backgro
 /* Letters fill with blue from the point the cursor enters and drain at the point it leaves (theme.js sets --x and --y) */
 .wordmark, [data-hero] { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
 .wordmark__l { display: inline-block; position: relative; }
-.wordmark__l::after { content: attr(data-l); position: absolute; inset: 0; color: var(--accent); -webkit-text-stroke: 1px var(--accent); pointer-events: none; clip-path: circle(0% at var(--x, 50%) var(--y, 50%)); transition: clip-path .9s cubic-bezier(.3, 0, .2, 1); }
-.wordmark__l.is-blue::after { clip-path: circle(145% at var(--x, 50%) var(--y, 50%)); transition: clip-path .75s cubic-bezier(.3, .4, .3, 1); }
+.wordmark__l::after { content: attr(data-l); position: absolute; inset: 0; color: var(--accent); -webkit-text-stroke: 1px var(--accent); pointer-events: none; visibility: hidden; clip-path: circle(0% at var(--x, 50%) var(--y, 50%)); transition: clip-path .9s cubic-bezier(.3, 0, .2, 1), visibility 0s .9s; }
+.wordmark__l.is-blue::after { visibility: visible; clip-path: circle(145% at var(--x, 50%) var(--y, 50%)); transition: clip-path .75s cubic-bezier(.3, .4, .3, 1); }
+.wordmark__l.is-full::after { clip-path: none; }
 .wordmark__l.is-set::after { transition: none; }
 
 /* Blocks */
