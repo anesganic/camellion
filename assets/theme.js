@@ -13,8 +13,16 @@
   const hero = $('[data-hero]');
   if (hero) {
     const light = hero.classList.contains('hero--light');
+    const bar = $('.bar');
     const place = () => {
-      const on = hero.getBoundingClientRect().bottom > 52; // the white has reached the logo
+      const phone = getComputedStyle(bar).display !== 'none', left = hero.getBoundingClientRect().bottom;
+      const on = left > (phone ? 0 : 52); // laptop: the white has reached the logo. Phones: it has passed the whole bar
+      const edge = Math.min(Math.max(left, 0), bar.offsetHeight);
+      if (phone && place.edge !== edge) {
+        place.edge = edge;
+        bar.style.setProperty('--edge', `${edge}px`);
+        document.body.classList.toggle('at-edge', edge > 0 && edge < bar.offsetHeight);
+      }
       if (document.body.classList.contains('at-hero') === on && document.body.classList.contains('at-hero-light') === (on && light)) return;
       document.body.classList.toggle('at-hero', on);
       document.body.classList.toggle('at-hero-light', on && light);
@@ -75,14 +83,14 @@
     };
     word.addEventListener('pointerdown', move);
     word.addEventListener('pointermove', move);
-    ['pointerleave', 'pointercancel'].forEach((n) => word.addEventListener(n, (e) => go(null, e)));
-    // A finger lets go: the letter still fills up, then drains
-    word.addEventListener('pointerup', (e) => {
+    word.addEventListener('pointerleave', (e) => go(null, e));
+    // A finger lets go, or the phone takes over to scroll: the letter still fills up, then drains
+    ['pointerup', 'pointercancel'].forEach((n) => word.addEventListener(n, (e) => {
       if (e.pointerType === 'mouse' || !now) return;
       const el = now;
       now = null;
       el.drain = setTimeout(() => drain(el, e), Math.max(FILL + 100 - (performance.now() - el.since), 250));
-    });
+    }));
   });
 
   /* The logo folds the sidebar menu away */
