@@ -3,14 +3,22 @@
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const CL = window.CL;
 
+  /* Older iPhones and Android take the colour of the camera strip from this tag: keep it equal to the top bar */
+  const paintTop = () => {
+    const bar = $('.bar'), tag = $('meta[name=theme-color]');
+    if (bar && tag) tag.content = getComputedStyle(bar).backgroundColor;
+  };
+
   /* Opening screen: hide the small logo and match the sidebar colour while it is in view */
   const hero = $('[data-hero]');
   if (hero) {
     const light = hero.classList.contains('hero--light');
     const place = () => {
       const on = hero.getBoundingClientRect().bottom > 52; // the white has reached the logo
+      if (document.body.classList.contains('at-hero') === on && document.body.classList.contains('at-hero-light') === (on && light)) return;
       document.body.classList.toggle('at-hero', on);
       document.body.classList.toggle('at-hero-light', on && light);
+      paintTop();
     };
     addEventListener('scroll', place, { passive: true });
     addEventListener('resize', place);
@@ -62,7 +70,7 @@
 
   /* Lights: swaps black and white, remembered in this browser */
   const page = document.documentElement;
-  const paintLights = () => $$('[data-lights]').forEach((b) => { b.textContent = page.classList.contains('night') ? b.dataset.on : b.dataset.off; });
+  const paintLights = () => $$('[data-lights]').forEach((b) => { b.textContent = page.classList.contains('night') ? b.dataset.on : b.dataset.off; }, paintTop());
   document.addEventListener('click', (e) => {
     if (!e.target.closest('[data-lights]')) return;
     const night = page.classList.toggle('night');

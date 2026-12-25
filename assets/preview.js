@@ -853,7 +853,7 @@
 </form>
 `,"snippets/head.liquid":`<meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="{{ settings.color_ink }}">
+<meta name="theme-color" content="{% if request.page_type == 'index' or request.page_type == 'password' %}{{ settings.color_ink }}{% else %}{{ settings.color_paper }}{% endif %}">
 <link rel="canonical" href="{{ canonical_url }}">
 {%- if settings.favicon != blank %}
 <link rel="icon" type="image/png" href="{{ settings.favicon | image_url: width: 96, height: 96 }}">
