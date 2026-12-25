@@ -27,7 +27,11 @@ button:disabled { cursor: default; }
 summary { cursor: pointer; list-style: none; }
 summary::-webkit-details-marker { display: none; }
 [hidden] { display: none !important; }
+html { -webkit-tap-highlight-color: transparent; }
 :focus-visible { outline: 2px solid var(--accent-t); outline-offset: 3px; }
+/* No frame after a tap or click (theme.js); text fields get a stronger line instead */
+.by-hand :focus-visible { outline: 0; }
+.by-hand :is(.form, .cartpage, .filters__price) :is(input, textarea):focus { box-shadow: inset 0 0 0 1px currentColor; }
 main:focus { outline: 0; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .skip { position: fixed; z-index: 50; top: 8px; left: 8px; padding: 12px 16px; background: var(--ink); color: var(--paper); transform: translateY(-200%); }
@@ -154,8 +158,9 @@ main { padding-top: var(--bar); padding-bottom: 110px; min-height: 70vh; backgro
 .card__media > * { flex: 0 0 100%; width: 100%; height: 100%; object-fit: cover; scroll-snap-align: start; scroll-snap-stop: always; }
 .card__nav { position: absolute; inset: 0 0 auto; aspect-ratio: 4 / 5; display: flex; justify-content: space-between; align-items: center; color: #000; pointer-events: none; }
 .card__arrow { display: none; place-items: center; width: 44px; height: 60px; filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff); opacity: 0; transition: opacity .2s, color .15s; }
-.card__line { position: absolute; inset: auto 0 0; height: 2px; background: rgb(0 0 0 / .12); }
-.card__line::after { content: ""; position: absolute; inset: 0 auto 0 calc(var(--at, 0) * 100%); width: calc(100% / var(--n)); background: #000; }
+.card__line { position: absolute; inset: auto 0 0; height: 2px; background: rgb(0 0 0 / .12); overflow: hidden; }
+.card__line::before, .card__line::after { content: ""; position: absolute; inset: 0 auto 0 calc(var(--at, 0) * 100%); width: calc(100% / var(--n)); background: #000; }
+.card__line::before { left: calc(var(--round, -1) * 100%); }
 .card--sold .card__media img { opacity: .45; }
 .card__text { padding-top: 10px; font-size: 14px; line-height: 1.35; }
 .card__top, .card__foot { display: flex; justify-content: space-between; gap: 10px; }
@@ -252,7 +257,7 @@ select { appearance: none; background: transparent var(--chev) no-repeat right c
 .sizes span { display: grid; place-items: center; min-width: 48px; height: 44px; padding: 0 12px; border: 1px solid var(--line); cursor: pointer; }
 .sizes :checked + span { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
 .sizes :disabled + span { opacity: .4; text-decoration: line-through; }
-.sizes :focus-visible + span { outline: 2px solid var(--ink); outline-offset: 2px; }
+html:not(.by-hand) .sizes :focus-visible + span { outline: 2px solid var(--ink); outline-offset: 2px; }
 .info__actions { display: flex; flex-wrap: wrap; gap: 0 22px; padding: 10px 0 18px; }
 .info__actions > * { min-height: 44px; display: inline-flex; align-items: center; }
 .folds { border-top: 1px solid var(--ink); }
@@ -383,7 +388,6 @@ html:has(dialog[open]) { overflow: hidden; }
   .card__line { opacity: 0; transition: opacity .2s; }
   .card:hover :is(.card__arrow, .card__line) { opacity: 1; }
   .card__arrow { pointer-events: auto; }
-  .card:hover .card__arrow:disabled { opacity: 0; }
   .card__arrow:hover { color: var(--accent); }
   .card__link:hover h3 { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
   .bigindex a:hover { color: var(--accent-t); padding-left: 14px; }

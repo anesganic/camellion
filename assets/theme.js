@@ -127,35 +127,79 @@
     fold.setAttribute('aria-expanded', String(!folded));
   });
 
-  /* Photos on the cards */
-  const slide = (box) => Math.round(box.scrollLeft / box.clientWidth);
+  /* Photos on the cards go round: a copy of the last photo waits before the first and a copy of the first after the last.
+     Once a copy has come to rest it is swapped for the real photo, which looks the same. */
+  const slide = (box) => Math.round(box.scrollLeft / box.children[1].offsetLeft);
+  const rest = (box, i) => { box.at = i; box.step = box.children[1].offsetLeft; box.scrollLeft = box.children[i].offsetLeft; };
+  const real = (box, i) => { const n = box.children.length - 2; return i < 1 ? n : i > n ? 1 : i; };
+  const settle = (box) => {
+    if (!box.clientWidth) return;
+    if (box.step !== box.children[1].offsetLeft) return rest(box, box.at); // the screen was turned: stay on the same photo
+    const i = slide(box);
+    if (Math.abs(box.scrollLeft - box.children[i].offsetLeft) > 2) return; // still on its way
+    if (box.goal === i) delete box.goal;
+    if (real(box, i) !== i) rest(box, real(box, i));
+    box.at = real(box, i);
+  };
+  const resized = new ResizeObserver((all) => all.forEach(({ target: box }) => {
+    if (!box.clientWidth) box.step = 0; // hidden: browsers may forget the position
+    else if (box.step !== box.children[1].offsetLeft) rest(box, box.at);
+  }));
+  const nearby = new IntersectionObserver((all) => all.forEach(({ target: box, isIntersecting }) => {
+    if (!isIntersecting) return;
+    nearby.unobserve(box);
+    const photos = $$('img', box);
+    if (photos.length < 2) return;
+    const copy = (img) => { const c = img.cloneNode(); c.alt = ''; return c; };
+    box.prepend(copy(photos[photos.length - 1]));
+    box.append(copy(photos[0]));
+    $$('img', box).forEach((img) => { img.decoding = 'sync'; });
+    box.dataset.loop = '';
+    rest(box, 1);
+    resized.observe(box);
+  }), { rootMargin: '400px' });
+  const findCards = () => $$('[data-photos]:not([data-seen])').forEach((box) => { box.dataset.seen = ''; nearby.observe(box); });
+  findCards();
+  new MutationObserver(findCards).observe(document.body, { childList: true, subtree: true });
   document.addEventListener('scroll', (e) => {
     const box = e.target;
-    if (!box.matches?.('[data-photos]')) return;
-    const nav = $('.card__nav', box.closest('.card'));
-    if (!nav) return;
-    nav.style.setProperty('--at', box.scrollLeft / box.scrollWidth);
-    const [back, next] = $$('[data-step]', nav), i = slide(box);
-    back.disabled = i === 0;
-    next.disabled = i === box.children.length - 1;
+    if (!box.matches?.('[data-loop]')) return;
+    const n = box.children.length - 2, at = box.scrollLeft / box.children[1].offsetLeft - 1;
+    const line = $('.card__line', box.closest('.card'));
+    line.style.setProperty('--at', at / n);
+    line.style.setProperty('--round', at / n + (at < 0 ? 1 : -1)); // the part that comes back in on the other side
+    if ('onscrollend' in window) return;
+    clearTimeout(box.still);
+    box.still = setTimeout(settle, 120, box);
   }, { capture: true, passive: true });
+  document.addEventListener('scrollend', (e) => { if (e.target.matches?.('[data-loop]')) settle(e.target); }, true);
+  // A quick next swipe may start before the copy has been swapped
+  document.addEventListener('touchstart', (e) => {
+    const box = e.target.closest?.('[data-loop]');
+    if (box && real(box, slide(box)) !== slide(box)) rest(box, real(box, slide(box)));
+  }, { passive: true });
   // The other photos load once someone reaches for a card
   ['pointerover', 'touchstart'].forEach((n) => document.addEventListener(n, (e) => {
     const card = e.target.closest?.('.card:not([data-ready])');
-    if (!card) return;
+    if (!card || !$('[data-loop]', card)) return;
     card.dataset.ready = '';
     $$('[data-photos] img', card).forEach((img) => { img.loading = 'eager'; });
   }, { passive: true }));
   document.addEventListener('click', (e) => {
     const arrow = e.target.closest('[data-step]');
-    if (!arrow) return;
-    const box = $('[data-photos]', arrow.closest('.card'));
-    const to = Math.min(Math.max((box.goal ?? slide(box)) + Number(arrow.dataset.step), 0), box.children.length - 1);
-    box.goal = to; // quick clicks count from where the last one was heading
+    const box = arrow && $('[data-loop]', arrow.closest('.card'));
+    if (!box) return;
+    let from = box.goal ?? slide(box); // quick clicks count from where the last one was heading
+    if (real(box, from) !== from) rest(box, from = real(box, from));
+    box.goal = from + Number(arrow.dataset.step);
     clearTimeout(box.timer);
     box.timer = setTimeout(() => { delete box.goal; }, 700);
-    box.scrollTo({ left: box.children[to].offsetLeft, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    box.scrollTo({ left: box.children[box.goal].offsetLeft, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   });
+
+  /* The focus frame is for people using the keyboard; after a tap or click it stays away */
+  addEventListener('pointerdown', () => document.documentElement.classList.add('by-hand'), true);
+  addEventListener('keydown', (e) => { if (/^(Tab|Arrow)/.test(e.key)) document.documentElement.classList.remove('by-hand'); }, true);
 
   /* Lights: swaps black and white, remembered in this browser */
   const page = document.documentElement;

@@ -1055,7 +1055,7 @@
   </a>
   {%- if product.images.size > 1 -%}
     <div class="card__nav" style="--n: {{ product.images.size | at_most: 8 }}" aria-hidden="true">
-      <button type="button" class="card__arrow" data-step="-1" tabindex="-1" disabled><svg width="8" height="14" viewBox="0 0 8 14" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M7 1 1 7l6 6"/></svg></button>
+      <button type="button" class="card__arrow" data-step="-1" tabindex="-1"><svg width="8" height="14" viewBox="0 0 8 14" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M7 1 1 7l6 6"/></svg></button>
       <button type="button" class="card__arrow" data-step="1" tabindex="-1"><svg width="8" height="14" viewBox="0 0 8 14" fill="none" stroke="currentColor" stroke-width="1.4"><path d="m1 1 6 6-6 6"/></svg></button>
       <span class="card__line"></span>
     </div>
